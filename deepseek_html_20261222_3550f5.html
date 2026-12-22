@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Оптимизатор корзины и доставки</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background: #f5f7fc;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    /* header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.75rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .logo {
+      font-weight: 700;
+      font-size: 1.8rem;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #1e2b4f, #2f5e8c);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .audio-player {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: white;
+      padding: 0.4rem 1rem 0.4rem 0.8rem;
+      border-radius: 60px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.03);
+      border: 1px solid #e9ecf2;
+    }
+
+    .audio-player span {
+      font-size: 0.9rem;
+      color: #2f5e8c;
+      font-weight: 500;
+    }
+
+    audio {
+      height: 40px;
+      width: 220px;
+      border-radius: 30px;
+    }
+
+    /* cards / panels */
+    .panel {
+      background: white;
+      border-radius: 28px;
+      padding: 1.75rem 2rem;
+      box-shadow: 0 20px 35px -8px rgba(0, 20, 40, 0.08);
+      border: 1px solid #eef1f8;
+      margin-bottom: 1.5rem;
+      transition: box-shadow 0.2s;
+    }
+
+    .panel-title {
+      font-weight: 600;
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #4e617c;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .json-input-area {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 115px;
+      border: 1px solid #d9dfea;
+      border-radius: 20px;
+      padding: 1rem 1.25rem;
+      font-size: 0.9rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      background: #fafcff;
+      resize: vertical;
+      transition: border 0.15s, box-shadow 0.15s;
+      line-height: 1.5;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #5d9bdb;
+      box-shadow: 0 0 0 4px rgba(93, 155, 219, 0.15);
+    }
+
+    .demo-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      background: #f0f4fe;
+      border: 1px solid #d1ddec;
+      border-radius: 40px;
+      padding: 0.6rem 1.4rem;
+      font-weight: 500;
+      font-size: 0.9rem;
+      color: #1c3e63;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #e4ecfa;
+      border-color: #b0c7e0;
+    }
+
+    .btn-primary {
+      background: #1e3f60;
+      border: 1px solid #1e3f60;
+      color: white;
+      padding: 0.7rem 2rem;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: #12314e;
+    }
+
+    .btn-accent {
+      background: #d9e9ff;
+      border-color: #b7d2f0;
+      color: #134b7c;
+      font-weight: 600;
+    }
+
+    .btn-accent:hover {
+      background: #c5ddff;
+    }
+
+    /* таблица товаров */
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25rem 0 1.75rem;
+    }
+
+    .items-table th {
+      text-align: left;
+      font-weight: 500;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #6d7f97;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #e5eaf2;
+    }
+
+    .items-table td {
+      padding: 1rem 0.25rem;
+      border-bottom: 1px solid #f0f3fa;
+      vertical-align: middle;
+    }
+
+    .items-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .product-name {
+      font-weight: 500;
+      color: #0c1e31;
+    }
+
+    .product-price {
+      font-weight: 600;
+      color: #1e3f60;
+    }
+
+    .qty-control {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .qty-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid #d1ddec;
+      background: white;
+      font-size: 1.2rem;
+      font-weight: 400;
+      line-height: 1;
+      cursor: pointer;
+      color: #1e3f60;
+      transition: all 0.1s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn:hover {
+      background: #e9f0fe;
+      border-color: #a7bdd6;
+    }
+
+    .qty-value {
+      min-width: 28px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* итоги и сервисы */
+    .summary-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .service-card {
+      flex: 1 1 260px;
+      background: #f9fbfe;
+      border-radius: 24px;
+      padding: 1.5rem 1.5rem 1.25rem;
+      border: 1px solid #e9eef7;
+      transition: all 0.2s;
+    }
+
+    .service-card.highlight {
+      border-color: #b7d2f0;
+      background: #f2f8ff;
+    }
+
+    .service-name {
+      font-weight: 700;
+      font-size: 1.25rem;
+      color: #173252;
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .service-badge {
+      font-size: 0.7rem;
+      background: #d6e6ff;
+      padding: 0.25rem 0.75rem;
+      border-radius: 40px;
+      color: #1e4a7a;
+      font-weight: 600;
+    }
+
+    .price-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      padding: 0.35rem 0;
+      color: #314d6b;
+      border-bottom: 1px dashed #d8e1ee;
+    }
+
+    .price-line.total {
+      border-bottom: none;
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: #0b1e33;
+      margin-top: 0.5rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid #cbd7e9;
+    }
+
+    .promo-hint {
+      font-size: 0.8rem;
+      color: #5a7b9c;
+      margin-top: 0.25rem;
+    }
+
+    /* умный индикатор */
+    .smart-indicator {
+      background: #fff6e5;
+      border-left: 6px solid #f9b83c;
+      padding: 1rem 1.5rem;
+      border-radius: 18px;
+      margin: 1.5rem 0 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-weight: 500;
+      box-shadow: 0 2px 8px rgba(249, 184, 60, 0.1);
+    }
+
+    .smart-indicator span {
+      font-size: 1.1rem;
+      color: #aa6f1a;
+    }
+
+    .smart-indicator .saving-text {
+      background: #f9b83c;
+      color: #1e2b3c;
+      padding: 0.2rem 0.9rem;
+      border-radius: 30px;
+      font-weight: 700;
+      margin-left: auto;
+      font-size: 1.1rem;
+    }
+
+    /* сохранение и промпт */
+    .storage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      align-items: center;
+      margin-top: 0.5rem;
+    }
+
+    .saved-list {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-left: 0.5rem;
+    }
+
+    .saved-item {
+      background: #e9f0fe;
+      border-radius: 40px;
+      padding: 0.4rem 1rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #1e3f60;
+      cursor: pointer;
+      transition: background 0.1s;
+      border: 1px solid #cbdaea;
+    }
+
+    .saved-item:hover {
+      background: #d4e2fa;
+    }
+
+    /* прочее */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, #e2e8f2, transparent);
+      margin: 1.5rem 0 0.5rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1c3e63;
+      color: white;
+      padding: 0.8rem 2rem;
+      border-radius: 40px;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* адаптив */
+    @media (max-width: 700px) {
+      body { padding: 1rem; }
+      .panel { padding: 1.25rem; }
+      .header { flex-direction: column; align-items: flex-start; }
+      .audio-player { align-self: stretch; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">⚡ Оптимизатор корзины</div>
+    <div class="audio-player">
+      <span>🎧 order_brief.mp3</span>
+      <audio controls src="order_brief.mp3" preload="none">
+        Ваш браузер не поддерживает аудио.
+      </audio>
+    </div>
+  </div>
+
+  <!-- Панель ввода JSON и демо -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>📋 Вставьте JSON корзины</span>
+      <button class="btn btn-accent" id="copyPromptBtn" style="padding:0.5rem 1.2rem;">📎 Скопировать промпт</button>
+    </div>
+    <div class="json-input-area">
+      <textarea id="jsonInput" placeholder='[{"name":"Хлеб","price":80,"qty":1}, ...]'>[{"name":"Хлеб","price":80,"qty":1},{"name":"Молоко","price":120,"qty":2}]</textarea>
+      <div class="demo-buttons">
+        <button class="btn" data-demo="week">🛒 Продукты на неделю</button>
+        <button class="btn" data-demo="party">🎉 Заказ на компанию</button>
+        <button class="btn" data-demo="split">🧾 Дробление заказа</button>
+        <button class="btn btn-primary" id="applyJsonBtn">Применить JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Интерактивная таблица товаров -->
+  <div class="panel">
+    <div class="panel-title">🛍️ Товары в корзине</div>
+    <table class="items-table" id="itemsTable">
+      <thead>
+        <tr>
+          <th>Товар</th>
+          <th>Цена</th>
+          <th>Кол-во</th>
+          <th>Сумма</th>
+        </tr>
+      </thead>
+      <tbody id="itemsBody">
+        <!-- заполняется из JS -->
+      </tbody>
+    </table>
+    <div class="divider"></div>
+
+    <!-- Блок с расчётами для сервисов -->
+    <div class="summary-grid" id="serviceSummary">
+      <!-- Динамически создаётся -->
+    </div>
+
+    <!-- Умный индикатор -->
+    <div id="smartIndicatorContainer"></div>
+
+    <!-- Сохранение и действия -->
+    <div class="storage-actions">
+      <button class="btn" id="saveListBtn">💾 Сохранить список</button>
+      <span style="font-weight:500; color:#4e617c;">Сохранённые:</span>
+      <div id="savedListsContainer" class="saved-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast">Скопировано!</div>
+
+<script>
+  (function() {
+    // ---------- Данные и состояние ----------
+    let cartItems = [
+      { name: 'Хлеб', price: 80, qty: 1 },
+      { name: 'Молоко', price: 120, qty: 2 }
+    ];
+
+    // Параметры сервисов доставки
+    const SERVICE_A = {
+      name: 'Сервис А',
+      deliveryFee: 199,
+      freeDeliveryThreshold: 1500,
+      serviceFeePercent: 0,
+      promoCode: null,           // промокод отсутствует
+      promoMinSum: null,
+      promoDiscountPercent: null
+    };
+
+    const SERVICE_B = {
+      name: 'Сервис Б',
+      deliveryFee: 299,
+      freeDeliveryThreshold: 2500,
+      serviceFeePercent: 3,      // 3% сервисный сбор
+      promoCode: 'SALE10',
+      promoMinSum: 2000,         // промокод активируется от 2000 ₽
+      promoDiscountPercent: 10
+    };
+
+    // ---------- Вспомогательные функции ----------
+    function formatMoney(amount) {
+      return amount.toLocaleString('ru-RU') + ' ₽';
+    }
+
+    // Расчёт суммы товаров
+    function getItemsTotal() {
+      return cartItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    }
+
+    // Расчёт для одного сервиса
+    function calculateService(service, itemsTotal) {
+      const subtotal = itemsTotal;
+      let delivery = service.deliveryFee;
+      // Бесплатная доставка при превышении порога
+      if (service.freeDeliveryThreshold && subtotal >= service.freeDeliveryThreshold) {
+        delivery = 0;
+      }
+
+      // Сервисный сбор (процент от суммы товаров)
+      let serviceFee = 0;
+      if (service.serviceFeePercent > 0) {
+        serviceFee = subtotal * (service.serviceFeePercent / 100);
+      }
+
+      // Промокод
+      let discount = 0;
+      let promoApplied = false;
+      if (service.promoCode && service.promoMinSum && service.promoDiscountPercent) {
+        if (subtotal >= service.promoMinSum) {
+          discount = subtotal * (service.promoDiscountPercent / 100);
+          promoApplied = true;
+        }
+      }
+
+      const total = subtotal + delivery + serviceFee - discount;
+
+      return {
+        subtotal,
+        delivery,
+        serviceFee,
+        discount,
+        promoApplied,
+        total,
+        freeDeliveryThreshold: service.freeDeliveryThreshold,
+        promoMinSum: service.promoMinSum,
+        promoDiscountPercent: service.promoDiscountPercent,
+        deliveryFeeBase: service.deliveryFee
+      };
+    }
+
+    // ---------- Отрисовка таблицы товаров ----------
+    function renderItemsTable() {
+      const tbody = document.getElementById('itemsBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      cartItems.forEach((item, index) => {
+        const tr = document.createElement('tr');
+        const sum = item.price * item.qty;
+
+        // Ячейка с названием
+        const tdName = document.createElement('td');
+        tdName.className = 'product-name';
+        tdName.textContent = item.name;
+
+        // Ячейка с ценой
+        const tdPrice = document.createElement('td');
+        tdPrice.className = 'product-price';
+        tdPrice.textContent = formatMoney(item.price);
+
+        // Ячейка с количеством (управление)
+        const tdQty = document.createElement('td');
+        const qtyDiv = document.createElement('div');
+        qtyDiv.className = 'qty-control';
+
+        const btnMinus = document.createElement('button');
+        btnMinus.className = 'qty-btn';
+        btnMinus.textContent = '−';
+        btnMinus.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (item.qty > 1) {
+            item.qty -= 1;
+          } else {
+            // Если количество 1, можно удалить товар (по желанию)
+            if (confirm(`Удалить «${item.name}» из корзины?`)) {
+              cartItems.splice(index, 1);
+            }
+          }
+          renderAll();
+        });
+
+        const spanQty = document.createElement('span');
+        spanQty.className = 'qty-value';
+        spanQty.textContent = item.qty;
+
+        const btnPlus = document.createElement('button');
+        btnPlus.className = 'qty-btn';
+        btnPlus.textContent = '+';
+        btnPlus.addEventListener('click', (e) => {
+          e.stopPropagation();
+          item.qty += 1;
+          renderAll();
+        });
+
+        qtyDiv.appendChild(btnMinus);
+        qtyDiv.appendChild(spanQty);
+        qtyDiv.appendChild(btnPlus);
+        tdQty.appendChild(qtyDiv);
+
+        // Ячейка с суммой
+        const tdSum = document.createElement('td');
+        tdSum.className = 'product-price';
+        tdSum.textContent = formatMoney(sum);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdPrice);
+        tr.appendChild(tdQty);
+        tr.appendChild(tdSum);
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ---------- Отрисовка карточек сервисов ----------
+    function renderServiceCards() {
+      const container = document.getElementById('serviceSummary');
+      if (!container) return;
+
+      const itemsTotal = getItemsTotal();
+      const calcA = calculateService(SERVICE_A, itemsTotal);
+      const calcB = calculateService(SERVICE_B, itemsTotal);
+
+      // Определяем, какой сервис выгоднее
+      const cheaperService = calcA.total <= calcB.total ? 'A' : 'B';
+
+      container.innerHTML = `
+        <div class="service-card ${cheaperService === 'A' ? 'highlight' : ''}">
+          <div class="service-name">${SERVICE_A.name} ${cheaperService === 'A' ? '🏆' : ''}</div>
+          <div class="price-line"><span>Товары</span><span>${formatMoney(calcA.subtotal)}</span></div>
+          <div class="price-line"><span>Доставка</span><span>${calcA.delivery === 0 ? 'бесплатно' : formatMoney(calcA.delivery)}</span></div>
+          <div class="price-line"><span>Сервисный сбор</span><span>${calcA.serviceFee > 0 ? formatMoney(calcA.serviceFee) : '—'}</span></div>
+          <div class="price-line"><span>Скидка по промокоду</span><span>${calcA.discount > 0 ? '−' + formatMoney(calcA.discount) : '—'}</span></div>
+          <div class="price-line total"><span>Итого</span><span>${formatMoney(calcA.total)}</span></div>
+          ${calcA.freeDeliveryThreshold && calcA.delivery > 0 ? `<div class="promo-hint">Бесплатная доставка от ${formatMoney(calcA.freeDeliveryThreshold)}</div>` : ''}
+        </div>
+        <div class="service-card ${cheaperService === 'B' ? 'highlight' : ''}">
+          <div class="service-name">${SERVICE_B.name} ${cheaperService === 'B' ? '🏆' : ''}</div>
+          <div class="price-line"><span>Товары</span><span>${formatMoney(calcB.subtotal)}</span></div>
+          <div class="price-line"><span>Доставка</span><span>${calcB.delivery === 0 ? 'бесплатно' : formatMoney(calcB.delivery)}</span></div>
+          <div class="price-line"><span>Сервисный сбор (${SERVICE_B.serviceFeePercent}%)</span><span>${calcB.serviceFee > 0 ? formatMoney(calcB.serviceFee) : '—'}</span></div>
+          <div class="price-line"><span>Скидка ${calcB.promoApplied ? 'по промокоду' : '—'}</span><span>${calcB.discount > 0 ? '−' + formatMoney(calcB.discount) : '—'}</span></div>
+          <div class="price-line total"><span>Итого</span><span>${formatMoney(calcB.total)}</span></div>
+          ${calcB.freeDeliveryThreshold && calcB.delivery > 0 ? `<div class="promo-hint">Бесплатная доставка от ${formatMoney(calcB.freeDeliveryThreshold)}</div>` : ''}
+          ${calcB.promoMinSum && !calcB.promoApplied ? `<div class="promo-hint">Промокод от ${formatMoney(calcB.promoMinSum)} (${SERVICE_B.promoDiscountPercent}%)</div>` : ''}
+        </div>
+      `;
+
+      // Умный индикатор
+      renderSmartIndicator(calcA, calcB, itemsTotal);
+    }
+
+    // ---------- Умный индикатор выгоды добивки ----------
+    function renderSmartIndicator(calcA, calcB, itemsTotal) {
+      const container = document.getElementById('smartIndicatorContainer');
+      if (!container) return;
+
+      // Ищем лучший вариант для добивки (среди двух сервисов)
+      let bestOffer = null;
+
+      // Проверяем Сервис А: бесплатная доставка
+      if (calcA.freeDeliveryThreshold && itemsTotal < calcA.freeDeliveryThreshold && calcA.delivery > 0) {
+        const need = calcA.freeDeliveryThreshold - itemsTotal;
+        // Экономия равна стоимости доставки (т.к. она станет 0)
+        const saving = calcA.delivery;
+        if (need > 0 && need < saving) {  // условие: не хватает меньше, чем стоимость доставки
+          if (!bestOffer || saving > bestOffer.saving) {
+            bestOffer = { need, saving, service: SERVICE_A.name, type: 'delivery' };
+          }
+        }
+      }
+
+      // Проверяем Сервис Б: бесплатная доставка
+      if (calcB.freeDeliveryThreshold && itemsTotal < calcB.freeDeliveryThreshold && calcB.delivery > 0) {
+        const need = calcB.freeDeliveryThreshold - itemsTotal;
+        const saving = calcB.delivery;
+        if (need > 0 && need < saving) {
+          if (!bestOffer || saving > bestOffer.saving) {
+            bestOffer = { need, saving, service: SERVICE_B.name, type: 'delivery' };
+          }
+        }
+      }
+
+      // Проверяем Сервис Б: активация промокода
+      if (calcB.promoMinSum && itemsTotal < calcB.promoMinSum && !calcB.promoApplied) {
+        const need = calcB.promoMinSum - itemsTotal;
+        // Потенциальная скидка = (itemsTotal + need) * promoDiscountPercent / 100
+        // Но также мы можем сравнивать с текущей скидкой (0), значит выгода = размер скидки
+        const potentialDiscount = (itemsTotal + need) * (SERVICE_B.promoDiscountPercent / 100);
+        if (need > 0 && need < potentialDiscount) {
+          if (!bestOffer || potentialDiscount > bestOffer.saving) {
+            bestOffer = { need, saving: potentialDiscount, service: SERVICE_B.name, type: 'promo' };
+          }
+        }
+      }
+
+      // Дополнительно: если есть вариант, где добивка меньше, чем экономия — показываем
+      if (bestOffer) {
+        const needFormatted = formatMoney(bestOffer.need);
+        const savingFormatted = formatMoney(bestOffer.saving);
+        let message = '';
+        if (bestOffer.type === 'delivery') {
+          message = `Добавьте товар на ${needFormatted} и доставка станет бесплатной — итоговый чек уменьшится на ${savingFormatted}`;
+        } else {
+          message = `Добавьте товар на ${needFormatted} и активируйте промокод — итоговый чек уменьшится на ${savingFormatted}`;
+        }
+        container.innerHTML = `
+          <div class="smart-indicator">
+            <span>💡</span>
+            <span>${message}</span>
+            <span class="saving-text">−${savingFormatted}</span>
+          </div>
+        `;
+      } else {
+        container.innerHTML = '';
+      }
+    }
+
+    // ---------- Обновление всего интерфейса ----------
+    function renderAll() {
+      renderItemsTable();
+      renderServiceCards();
+    }
+
+    // ---------- Загрузка JSON ----------
+    function loadFromJson(jsonString) {
+      try {
+        const parsed = JSON.parse(jsonString);
+        if (!Array.isArray(parsed)) throw new Error('Ожидается массив товаров');
+        // Валидация и нормализация
+        const items = parsed.map(obj => ({
+          name: String(obj.name || 'Товар'),
+          price: Number(obj.price) || 0,
+          qty: Number(obj.qty) || 1
+        }));
+        cartItems = items;
+        document.getElementById('jsonInput').value = JSON.stringify(cartItems, null, 2);
+        renderAll();
+      } catch (e) {
+        alert('Ошибка в JSON: ' + e.message);
+      }
+    }
+
+    // ---------- Демо-корзины ----------
+    const DEMO_CARTS = {
+      week: [
+        { name: 'Хлеб', price: 80, qty: 1 },
+        { name: 'Молоко', price: 120, qty: 2 },
+        { name: 'Яйца', price: 130, qty: 1 },
+        { name: 'Сыр', price: 350, qty: 1 },
+        { name: 'Куриное филе', price: 320, qty: 1 },
+        { name: 'Овощи', price: 190, qty: 1 }
+      ],
+      party: [
+        { name: 'Пицца', price: 750, qty: 2 },
+        { name: 'Кола', price: 150, qty: 4 },
+        { name: 'Чипсы', price: 120, qty: 3 },
+        { name: 'Пиво', price: 210, qty: 6 },
+        { name: 'Соус', price: 90, qty: 2 }
+      ],
+      split: [
+        { name: 'Кофе', price: 450, qty: 1 },
+        { name: 'Кружка', price: 350, qty: 1 },
+        { name: 'Печенье', price: 120, qty: 2 },
+        { name: 'Сахар', price: 70, qty: 1 }
+      ]
+    };
+
+    // ---------- localStorage ----------
+    function saveListToLocalStorage() {
+      const name = prompt('Введите название списка:', 'Мой список ' + new Date().toLocaleDateString());
+      if (!name) return;
+      const saved = JSON.parse(localStorage.getItem('savedCarts') || '[]');
+      saved.push({ id: Date.now(), name, items: JSON.parse(JSON.stringify(cartItems)) });
+      localStorage.setItem('savedCarts', JSON.stringify(saved));
+      renderSavedLists();
+      showToast('Список сохранён');
+    }
+
+    function renderSavedLists() {
+      const container = document.getElementById('savedListsContainer');
+      if (!container) return;
+      const saved = JSON.parse(localStorage.getItem('savedCarts') || '[]');
+      container.innerHTML = '';
+      saved.forEach(entry => {
+        const btn = document.createElement('span');
+        btn.className = 'saved-item';
+        btn.textContent = entry.name;
+        btn.title = 'Нажмите, чтобы загрузить';
+        btn.addEventListener('click', () => {
+          cartItems = JSON.parse(JSON.stringify(entry.items));
+          document.getElementById('jsonInput').value = JSON.stringify(cartItems, null, 2);
+          renderAll();
+          showToast(`Загружен список «${entry.name}»`);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // ---------- Toast ----------
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    // ---------- Копировать промпт ----------
+    function copyPrompt() {
+      const promptText = `Ты — ассистент по оптимизации корзины. У меня есть список товаров в формате JSON: ${JSON.stringify(cartItems)}. 
+Сравни доставку в Сервисе А (доставка 199₽, бесплатно от 1500₽) и Сервисе Б (доставка 299₽, бесплатно от 2500₽, сервисный сбор 3%, промокод SALE10 на 10% от 2000₽). 
+Посоветуй, какой сервис выгоднее и стоит ли добавить товар для бесплатной доставки или активации промокода.`;
+      navigator.clipboard.writeText(promptText).then(() => {
+        showToast('Промпт скопирован в буфер обмена');
+      }).catch(() => {
+        // fallback
+        const textarea = document.createElement('textarea');
+        textarea.value = promptText;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('Промпт скопирован');
+      });
+    }
+
+    // ---------- Инициализация и привязка событий ----------
+    document.addEventListener('DOMContentLoaded', () => {
+      // Загружаем демо-корзину по умолчанию (уже в cartItems)
+      document.getElementById('jsonInput').value = JSON.stringify(cartItems, null, 2);
+      renderAll();
+      renderSavedLists();
+
+      // Кнопки демо
+      document.querySelectorAll('[data-demo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.demo;
+          if (DEMO_CARTS[type]) {
+            cartItems = JSON.parse(JSON.stringify(DEMO_CARTS[type]));
+            document.getElementById('jsonInput').value = JSON.stringify(cartItems, null, 2);
+            renderAll();
+          }
+        });
+      });
+
+      // Применить JSON из textarea
+      document.getElementById('applyJsonBtn').addEventListener('click', () => {
+        const jsonText = document.getElementById('jsonInput').value.trim();
+        if (!jsonText) return;
+        loadFromJson(jsonText);
+      });
+
+      // Сохранить список
+      document.getElementById('saveListBtn').addEventListener('click', saveListToLocalStorage);
+
+      // Скопировать промпт
+      document.getElementById('copyPromptBtn').addEventListener('click', copyPrompt);
+    });
+
+  })();
+</script>
+</body>
+</html>
